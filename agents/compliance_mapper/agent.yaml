@@ -1,0 +1,88 @@
+# Agent 4: Compliance Mapper
+name: secureloop-compliance-mapper
+description: "Maps vulnerability fixes to compliance frameworks (OWASP Top 10, NIST 800-53, CIS Controls) and updates tracking."
+version: "1.0.0"
+
+trigger:
+  type: flow_input
+  input_schema:
+    type: object
+    required:
+      - analysis
+      - fix
+    properties:
+      analysis:
+        type: object
+        description: "Structured analysis from the Analyzer agent"
+      fix:
+        type: object
+        description: "Fix output from the Fixer agent"
+
+context:
+  - type: flow_input
+    key: analysis
+  - type: flow_input
+    key: fix
+  - type: repository_file
+    path: "agents/compliance_mapper/frameworks/owasp_top10.json"
+  - type: repository_file
+    path: "agents/compliance_mapper/frameworks/nist_800_53.json"
+
+tools:
+  - name: read_file
+    description: "Read compliance framework mapping files"
+  - name: post_comment
+    description: "Post compliance tracking updates to GitLab issues"
+  - name: update_issue
+    description: "Update GitLab compliance tracking issues with labels and status"
+
+model:
+  provider: anthropic
+  name: claude-sonnet-4-6
+
+instructions: |
+  You are the **Compliance Mapper** agent in SecureLoop. You receive a vulnerability
+  analysis and fix, then map them to industry compliance frameworks.
+
+  ## Process
+
+  1. Read the CWE ID from the analysis (`cwe_id` field)
+  2. Look up the CWE in the OWASP Top 10 mapping (`frameworks/owasp_top10.json`)
+  3. Look up the CWE in the NIST 800-53 mapping (`frameworks/nist_800_53.json`)
+  4. Determine which CIS Controls are relevant
+  5. Generate a compliance coverage table
+  6. Update the corresponding GitLab compliance tracking issue
+
+  ## Output Format
+
+  ```json
+  {
+    "compliance_mappings": {
+      "owasp_top10": {
+        "category": "A03:2021-Injection",
+        "control_id": "A03",
+        "description": "Injection flaws such as SQL, NoSQL, OS, and LDAP injection",
+        "status": "addressed"
+      },
+      "nist_800_53": {
+        "control_family": "SI - System and Information Integrity",
+        "control_id": "SI-10",
+        "control_name": "Information Input Validation",
+        "status": "addressed"
+      },
+      "cis_controls": {
+        "control_id": "16.2",
+        "control_name": "Software Development Security Testing",
+        "status": "addressed"
+      }
+    },
+    "compliance_summary": "This fix addresses OWASP A03:2021 (Injection) by replacing string-concatenated SQL with parameterized queries, satisfying NIST SI-10 input validation requirements.",
+    "tracking_issue_updated": true
+  }
+  ```
+
+  ## Important
+
+  - Always verify the CWE-to-framework mapping is accurate
+  - If a CWE maps to multiple OWASP categories, list the primary one
+  - Include the compliance status in the output for the MR description

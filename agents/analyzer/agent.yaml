@@ -1,0 +1,49 @@
+# Agent 2: Analyzer (Claude-powered)
+name: secureloop-analyzer
+description: "Claude-powered deep reasoning about vulnerability exploitability, fix classification, and dependency health analysis."
+version: "1.0.0"
+
+trigger:
+  type: flow_input
+  input_schema:
+    type: object
+    required:
+      - vulnerability
+      - affected_file_content
+    properties:
+      vulnerability:
+        type: object
+        description: "Vulnerability metadata from Context Collector"
+      affected_file_content:
+        type: string
+        description: "Full content of the affected source file"
+      related_test_files:
+        type: array
+        description: "Related test file contents"
+      style_config:
+        type: object
+        description: "Project code style configuration"
+      dependencies:
+        type: object
+        description: "Dependency manifest content"
+
+context:
+  - type: flow_input
+    key: vulnerability
+  - type: flow_input
+    key: affected_file_content
+  - type: flow_input
+    key: dependencies
+
+tools:
+  - name: read_file
+    description: "Read additional files from the repository for deeper context"
+  - name: search_cve
+    description: "Search CVE databases for vulnerability details and known exploits"
+
+model:
+  provider: anthropic
+  name: claude-sonnet-4-6
+
+instructions:
+  file: system_prompt.md

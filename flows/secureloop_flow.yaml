@@ -1,0 +1,136 @@
+# SecureLoop — Main Orchestration Flow
+# Connects all 5 agents in sequence: Context Collector → Analyzer → Fixer → Compliance Mapper → MR Creator
+
+name: secureloop-main-flow
+description: "End-to-end vulnerability remediation pipeline: from detection to merge-ready fix with compliance mapping."
+version: "1.0.0"
+
+trigger:
+  type: gitlab_event
+  event: security_finding_created
+  filters:
+    severity:
+      - critical
+      - high
+      - medium
+    state: detected
+  # Debounce to avoid duplicate runs for the same vulnerability
+  debounce:
+    key: "{{vulnerability.id}}"
+    ttl: 3600  # 1 hour
+
+# Global flow configuration
+config:
+  # Cache intermediate results to avoid re-computation (Green Agent: efficiency)
+  cache:
+    enabled: true
+    ttl: 86400  # 24 hours
+  # Maximum execution time for the entire flow
+  timeout: 600  # 10 minutes
+  # Retry policy for transient failures
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    initial_delay: 5
+
+# Flow steps — executed sequentially, each step's output becomes the next step's input
+steps:
+  # Step 1: Gather all context about the vulnerability
+  - name: collect_context
+    agent: secureloop-context-collector
+    input:
+      vulnerability:
+        id: "{{trigger.vulnerability.id}}"
+        cve_id: "{{trigger.vulnerability.cve_id}}"
+        severity: "{{trigger.vulnerability.severity}}"
+        file_path: "{{trigger.vulnerability.file_path}}"
+        line_number: "{{trigger.vulnerability.line_number}}"
+        description: "{{trigger.vulnerability.description}}"
+        issue_iid: "{{trigger.vulnerability.issue_iid}}"
+    output:
+      - context_bundle
+    on_failure:
+      action: stop
+      notify:
+        type: issue_comment
+        message: "⚠️ SecureLoop: Failed to collect context for {{trigger.vulnerability.cve_id}}. Manual review required."
+
+  # Step 2: Deep analysis with Claude (most compute-intensive step)
+  - name: analyze_vulnerability
+    agent: secureloop-analyzer
+    input:
+      vulnerability: "{{steps.collect_context.output.context_bundle.vulnerability}}"
+      affected_file_content: "{{steps.collect_context.output.context_bundle.affected_file_content}}"
+      related_test_files: "{{steps.collect_context.output.context_bundle.related_test_files}}"
+      style_config: "{{steps.collect_context.output.context_bundle.style_config}}"
+      dependencies: "{{steps.collect_context.output.context_bundle.dependencies}}"
+    output:
+      - analysis
+    # Skip downstream steps if vulnerability is not exploitable
+    condition:
+      check: "{{steps.analyze_vulnerability.output.analysis.exploitable_in_context}}"
+      equals: true
+      on_false:
+        action: stop
+        notify:
+          type: issue_comment
+          message: |
+            ✅ SecureLoop: Analyzed {{trigger.vulnerability.cve_id}} — **Not exploitable in this context.**
+            Reason: {{steps.analyze_vulnerability.output.analysis.exploitability_reasoning}}
+            No fix required. Marking as dismissed.
+        update_finding:
+          state: dismissed
+          reason: "Not exploitable in context (SecureLoop automated analysis)"
+
+  # Step 3: Generate the fix and tests
+  - name: generate_fix
+    agent: secureloop-fixer
+    input:
+      analysis: "{{steps.analyze_vulnerability.output.analysis}}"
+      context: "{{steps.collect_context.output.context_bundle}}"
+    output:
+      - fix
+    on_failure:
+      action: stop
+      notify:
+        type: issue_comment
+        message: "⚠️ SecureLoop: Unable to auto-generate fix for {{trigger.vulnerability.cve_id}}. The vulnerability requires manual remediation."
+
+  # Step 4: Map to compliance frameworks
+  - name: map_compliance
+    agent: secureloop-compliance-mapper
+    input:
+      analysis: "{{steps.analyze_vulnerability.output.analysis}}"
+      fix: "{{steps.generate_fix.output.fix}}"
+    output:
+      - compliance
+
+  # Step 5: Create the merge request
+  - name: create_merge_request
+    agent: secureloop-mr-creator
+    input:
+      analysis: "{{steps.analyze_vulnerability.output.analysis}}"
+      fix: "{{steps.generate_fix.output.fix}}"
+      compliance: "{{steps.map_compliance.output.compliance}}"
+      context: "{{steps.collect_context.output.context_bundle}}"
+    output:
+      - merge_request
+    on_success:
+      notify:
+        type: issue_comment
+        message: |
+          🔒 **SecureLoop: Auto-fix ready for review!**
+          MR: {{steps.create_merge_request.output.merge_request.merge_request_url}}
+          Risk Score: {{steps.create_merge_request.output.merge_request.risk_score}}/10
+          
+          The fix has been reviewed by Claude and mapped to compliance frameworks.
+          Please review and merge when ready.
+
+# Flow-level output (available to external systems)
+output:
+  vulnerability_id: "{{trigger.vulnerability.id}}"
+  cve_id: "{{trigger.vulnerability.cve_id}}"
+  exploitable: "{{steps.analyze_vulnerability.output.analysis.exploitable_in_context}}"
+  merge_request_url: "{{steps.create_merge_request.output.merge_request.merge_request_url}}"
+  risk_score: "{{steps.create_merge_request.output.merge_request.risk_score}}"
+  compliance_summary: "{{steps.map_compliance.output.compliance.compliance_summary}}"

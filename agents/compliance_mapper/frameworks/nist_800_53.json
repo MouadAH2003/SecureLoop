@@ -1,0 +1,276 @@
+{
+    "version": "Rev. 5",
+    "control_families": [
+        {
+            "id": "AC",
+            "name": "Access Control",
+            "controls": [
+                {
+                    "id": "AC-3",
+                    "name": "Access Enforcement",
+                    "cwes": [
+                        264,
+                        284,
+                        285,
+                        862,
+                        863
+                    ]
+                },
+                {
+                    "id": "AC-4",
+                    "name": "Information Flow Enforcement",
+                    "cwes": [
+                        200,
+                        201,
+                        668
+                    ]
+                },
+                {
+                    "id": "AC-6",
+                    "name": "Least Privilege",
+                    "cwes": [
+                        250,
+                        266,
+                        269,
+                        276
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "AU",
+            "name": "Audit and Accountability",
+            "controls": [
+                {
+                    "id": "AU-2",
+                    "name": "Event Logging",
+                    "cwes": [
+                        117,
+                        223,
+                        778
+                    ]
+                },
+                {
+                    "id": "AU-3",
+                    "name": "Content of Audit Records",
+                    "cwes": [
+                        532
+                    ]
+                },
+                {
+                    "id": "AU-12",
+                    "name": "Audit Record Generation",
+                    "cwes": [
+                        778
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "CA",
+            "name": "Assessment, Authorization, and Monitoring",
+            "controls": [
+                {
+                    "id": "CA-7",
+                    "name": "Continuous Monitoring",
+                    "cwes": [
+                        693,
+                        778
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "CM",
+            "name": "Configuration Management",
+            "controls": [
+                {
+                    "id": "CM-6",
+                    "name": "Configuration Settings",
+                    "cwes": [
+                        16,
+                        260,
+                        756
+                    ]
+                },
+                {
+                    "id": "CM-7",
+                    "name": "Least Functionality",
+                    "cwes": [
+                        1035,
+                        1104
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "IA",
+            "name": "Identification and Authentication",
+            "controls": [
+                {
+                    "id": "IA-2",
+                    "name": "Identification and Authentication (Organizational Users)",
+                    "cwes": [
+                        287,
+                        306,
+                        307
+                    ]
+                },
+                {
+                    "id": "IA-5",
+                    "name": "Authenticator Management",
+                    "cwes": [
+                        255,
+                        259,
+                        521,
+                        798
+                    ]
+                },
+                {
+                    "id": "IA-8",
+                    "name": "Identification and Authentication (Non-Organizational Users)",
+                    "cwes": [
+                        287,
+                        346
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "RA",
+            "name": "Risk Assessment",
+            "controls": [
+                {
+                    "id": "RA-5",
+                    "name": "Vulnerability Monitoring and Scanning",
+                    "cwes": [
+                        1035,
+                        1104
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "SA",
+            "name": "System and Services Acquisition",
+            "controls": [
+                {
+                    "id": "SA-11",
+                    "name": "Developer Testing and Evaluation",
+                    "cwes": [
+                        20,
+                        74,
+                        89
+                    ]
+                },
+                {
+                    "id": "SA-15",
+                    "name": "Development Process, Standards, and Tools",
+                    "cwes": [
+                        1035,
+                        1104
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "SC",
+            "name": "System and Communications Protection",
+            "controls": [
+                {
+                    "id": "SC-8",
+                    "name": "Transmission Confidentiality and Integrity",
+                    "cwes": [
+                        319,
+                        326,
+                        327
+                    ]
+                },
+                {
+                    "id": "SC-12",
+                    "name": "Cryptographic Key Establishment and Management",
+                    "cwes": [
+                        320,
+                        321,
+                        322
+                    ]
+                },
+                {
+                    "id": "SC-13",
+                    "name": "Cryptographic Protection",
+                    "cwes": [
+                        326,
+                        327,
+                        328
+                    ]
+                },
+                {
+                    "id": "SC-28",
+                    "name": "Protection of Information at Rest",
+                    "cwes": [
+                        311,
+                        312,
+                        313
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "SI",
+            "name": "System and Information Integrity",
+            "controls": [
+                {
+                    "id": "SI-2",
+                    "name": "Flaw Remediation",
+                    "cwes": [
+                        1035,
+                        1104
+                    ]
+                },
+                {
+                    "id": "SI-3",
+                    "name": "Malicious Code Protection",
+                    "cwes": [
+                        502,
+                        829
+                    ]
+                },
+                {
+                    "id": "SI-7",
+                    "name": "Software, Firmware, and Information Integrity",
+                    "cwes": [
+                        345,
+                        353,
+                        494
+                    ]
+                },
+                {
+                    "id": "SI-10",
+                    "name": "Information Input Validation",
+                    "cwes": [
+                        20,
+                        74,
+                        77,
+                        78,
+                        79,
+                        89,
+                        90,
+                        91,
+                        93,
+                        94,
+                        643
+                    ]
+                },
+                {
+                    "id": "SI-11",
+                    "name": "Error Handling",
+                    "cwes": [
+                        209,
+                        210,
+                        211
+                    ]
+                }
+            ]
+        }
+    ]
+}
