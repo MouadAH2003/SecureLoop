@@ -1,13 +1,18 @@
 name: SecureLoop Vulnerability Remediation Flow
 description: End-to-end autonomous security vulnerability remediation pipeline. Chains 5 agents to go from vulnerability detection to merge-ready fix with zero developer time.
-steps:
-  - agent: context-collector
-    description: Gather vulnerable file, tests, style config, and dependency manifest
-  - agent: analyzer
-    description: Deep analysis with Claude to determine exploitability, fix class, and risk
-  - agent: fixer
-    description: Generate surgical code patch and corresponding unit tests
-  - agent: compliance-mapper
-    description: Map the fix to OWASP Top 10, NIST 800-53, and CIS Controls
-  - agent: mr-creator
-    description: Create a fully documented merge request with compliance table and risk score
+definition: |
+  This flow orchestrates the SecureLoop security remediation pipeline.
+
+  Trigger: A new security vulnerability is detected by GitLab SAST or Dependency Scanning.
+
+  Pipeline Steps:
+  1. Context Collector gathers the affected file, related tests, style config, and dependencies.
+  2. Analyzer (Claude) performs deep reasoning about exploitability, classifies the fix, and assesses risk.
+     - If the vulnerability is NOT exploitable in context, the flow stops here (early termination for compute efficiency).
+  3. Fixer generates a surgical, style-matched code patch and corresponding unit tests.
+  4. Compliance Mapper maps the CWE to OWASP Top 10, NIST 800-53, and CIS Controls.
+  5. MR Creator opens a fully documented merge request with compliance table, risk score, and sustainability notes.
+
+  The flow is designed for compute efficiency: stateless agents, result caching, and early termination
+  when vulnerabilities are not exploitable. Only the Analyzer uses Claude Opus (the most powerful model);
+  all other agents use Claude Sonnet to minimize energy usage.

@@ -29,5 +29,11 @@ system_prompt: |
   Never change function signatures, return types, or remove error handling.
 tools:
   - read_file
+  - read_files
+  - edit_file
+  - create_file_with_contents
+  - create_commit
   - create_merge_request
-  - gitlab_documentation
+  - grep
+  - run_tests
+  - gitlab_documentation_search

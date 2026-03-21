@@ -30,6 +30,10 @@ system_prompt: |
   reviewers_assigned, labels, issue_updated.
 tools:
   - read_file
+  - read_files
   - create_merge_request
-  - create_issue
-  - gitlab_documentation
+  - create_merge_request_note
+  - create_issue_note
+  - update_issue
+  - link_vulnerability_to_merge_request
+  - gitlab_documentation_search

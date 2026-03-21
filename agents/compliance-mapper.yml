@@ -23,5 +23,9 @@ system_prompt: |
   OWASP categories, list the primary one.
 tools:
   - read_file
+  - get_security_finding_details
+  - get_vulnerability_details
   - create_issue
-  - gitlab_documentation
+  - create_issue_note
+  - update_issue
+  - gitlab_documentation_search

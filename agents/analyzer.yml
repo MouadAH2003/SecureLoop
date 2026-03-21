@@ -47,4 +47,9 @@ system_prompt: |
   - Be honest about confidence
 tools:
   - read_file
-  - gitlab_documentation
+  - read_files
+  - grep
+  - get_security_finding_details
+  - get_vulnerability_details
+  - list_security_findings
+  - gitlab_documentation_search
