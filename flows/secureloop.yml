@@ -23,3 +23,16 @@ definition:
          - fixer
          - compliance-mapper
          - mr-creator
+   routers:
+      - from: context-collector
+        to: analyzer
+        condition: always
+      - from: analyzer
+        to: fixer
+        condition: exploitable
+      - from: fixer
+        to: compliance-mapper
+        condition: always
+      - from: compliance-mapper
+        to: mr-creator
+        condition: always
