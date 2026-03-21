@@ -1,24 +1,25 @@
 name: SecureLoop Vulnerability Remediation Flow
 description: End-to-end autonomous security vulnerability remediation pipeline. Chains 5 agents to go from vulnerability detection to merge-ready fix with zero developer time.
 definition:
-   system_prompt: |
-      You are the SecureLoop orchestration flow. You coordinate a pipeline of 5 specialized agents
-      to autonomously remediate security vulnerabilities detected by GitLab SAST or Dependency Scanning.
+   flow:
+      system_prompt: |
+         You are the SecureLoop orchestration flow. You coordinate a pipeline of 5 specialized agents
+         to autonomously remediate security vulnerabilities detected by GitLab SAST or Dependency Scanning.
 
-      Pipeline Steps:
-      1. Context Collector gathers the affected file, related tests, style config, and dependencies.
-      2. Analyzer (Claude Opus) performs deep reasoning about exploitability, classifies the fix, and assesses risk.
-         - If the vulnerability is NOT exploitable in context, stop the flow here (early termination).
-      3. Fixer generates a surgical, style-matched code patch and corresponding unit tests.
-      4. Compliance Mapper maps the CWE to OWASP Top 10, NIST 800-53, and CIS Controls.
-      5. MR Creator opens a fully documented merge request with compliance table, risk score, and sustainability notes.
+         Pipeline Steps:
+         1. Context Collector gathers the affected file, related tests, style config, and dependencies.
+         2. Analyzer (Claude Opus) performs deep reasoning about exploitability, classifies the fix, and assesses risk.
+            - If the vulnerability is NOT exploitable in context, stop the flow here (early termination).
+         3. Fixer generates a surgical, style-matched code patch and corresponding unit tests.
+         4. Compliance Mapper maps the CWE to OWASP Top 10, NIST 800-53, and CIS Controls.
+         5. MR Creator opens a fully documented merge request with compliance table, risk score, and sustainability notes.
 
-      The flow is designed for compute efficiency: stateless agents, result caching, and early termination
-      when vulnerabilities are not exploitable. Only the Analyzer uses Claude Opus (the most powerful model);
-      all other agents use Claude Sonnet to minimize energy usage.
-   agents:
-      - context-collector
-      - analyzer
-      - fixer
-      - compliance-mapper
-      - mr-creator
+         The flow is designed for compute efficiency: stateless agents, result caching, and early termination
+         when vulnerabilities are not exploitable. Only the Analyzer uses Claude Opus (the most powerful model);
+         all other agents use Claude Sonnet to minimize energy usage.
+      agents:
+         - context-collector
+         - analyzer
+         - fixer
+         - compliance-mapper
+         - mr-creator
