@@ -155,15 +155,6 @@ SecureLoop targets the **Green Agent Prize** through built-in sustainability fea
 pytest tests/ -v
 ```
 
----
-
-## Prize Categories Targeted
-
-| Prize | Amount | Qualification |
-|-------|--------|---------------|
-| 🏆 Grand Prize | $15,000 | Most impactful overall agent |
-| 🤖 Anthropic Category | $10,000–$13,500 | Claude/Anthropic via GitLab |
-| 🌱 Green Agent | $3,000 | Sustainability angle |
 
 ---
 
