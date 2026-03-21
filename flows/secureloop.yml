@@ -1,38 +1,241 @@
 name: SecureLoop Vulnerability Remediation Flow
 description: End-to-end autonomous security vulnerability remediation pipeline. Chains 5 agents to go from vulnerability detection to merge-ready fix with zero developer time.
 definition:
-   flow:
-      system_prompt: |
-         You are the SecureLoop orchestration flow. You coordinate a pipeline of 5 specialized agents
-         to autonomously remediate security vulnerabilities detected by GitLab SAST or Dependency Scanning.
+   version: "v1"
+   environment: ambient
 
-         Pipeline Steps:
-         1. Context Collector gathers the affected file, related tests, style config, and dependencies.
-         2. Analyzer (Claude Opus) performs deep reasoning about exploitability, classifies the fix, and assesses risk.
-            - If the vulnerability is NOT exploitable in context, stop the flow here (early termination).
-         3. Fixer generates a surgical, style-matched code patch and corresponding unit tests.
-         4. Compliance Mapper maps the CWE to OWASP Top 10, NIST 800-53, and CIS Controls.
-         5. MR Creator opens a fully documented merge request with compliance table, risk score, and sustainability notes.
+   components:
+      - name: "context_collector"
+        type: AgentComponent
+        prompt_id: "context_collector_prompt"
+        inputs:
+           - from: "context:goal"
+             as: "vulnerability_info"
+        toolset:
+           - "read_file"
+           - "read_files"
+           - "find_files"
+           - "list_dir"
+           - "list_repository_tree"
+           - "get_repository_file"
+           - "get_security_finding_details"
+           - "gitlab_documentation_search"
+        ui_log_events:
+           - "on_tool_execution_success"
+           - "on_agent_final_answer"
 
-         The flow is designed for compute efficiency: stateless agents, result caching, and early termination
-         when vulnerabilities are not exploitable. Only the Analyzer uses Claude Opus (the most powerful model);
-         all other agents use Claude Sonnet to minimize energy usage.
-      agents:
-         - context-collector
-         - analyzer
-         - fixer
-         - compliance-mapper
-         - mr-creator
+      - name: "analyzer"
+        type: AgentComponent
+        prompt_id: "analyzer_prompt"
+        inputs:
+           - from: "context:goal"
+             as: "vulnerability_info"
+        toolset:
+           - "read_file"
+           - "read_files"
+           - "grep"
+           - "get_security_finding_details"
+           - "get_vulnerability_details"
+           - "list_security_findings"
+           - "gitlab_documentation_search"
+        ui_log_events:
+           - "on_tool_execution_success"
+           - "on_agent_final_answer"
+
+      - name: "fixer"
+        type: AgentComponent
+        prompt_id: "fixer_prompt"
+        inputs:
+           - from: "context:goal"
+             as: "vulnerability_info"
+        toolset:
+           - "read_file"
+           - "read_files"
+           - "edit_file"
+           - "create_file_with_contents"
+           - "create_commit"
+           - "create_merge_request"
+           - "grep"
+           - "run_tests"
+           - "gitlab_documentation_search"
+        ui_log_events:
+           - "on_tool_execution_success"
+           - "on_tool_execution_failed"
+           - "on_agent_final_answer"
+
+      - name: "compliance_mapper"
+        type: AgentComponent
+        prompt_id: "compliance_mapper_prompt"
+        inputs:
+           - from: "context:goal"
+             as: "vulnerability_info"
+        toolset:
+           - "read_file"
+           - "get_security_finding_details"
+           - "get_vulnerability_details"
+           - "create_issue"
+           - "create_issue_note"
+           - "update_issue"
+           - "gitlab_documentation_search"
+        ui_log_events:
+           - "on_tool_execution_success"
+           - "on_agent_final_answer"
+
+      - name: "mr_creator"
+        type: AgentComponent
+        prompt_id: "mr_creator_prompt"
+        inputs:
+           - from: "context:goal"
+             as: "vulnerability_info"
+        toolset:
+           - "read_file"
+           - "read_files"
+           - "create_merge_request"
+           - "create_merge_request_note"
+           - "create_issue_note"
+           - "update_issue"
+           - "link_vulnerability_to_merge_request"
+           - "gitlab_documentation_search"
+        ui_log_events:
+           - "on_tool_execution_success"
+           - "on_tool_execution_failed"
+           - "on_agent_final_answer"
+
+   prompts:
+      - prompt_id: "context_collector_prompt"
+        name: "Context Collector Prompt"
+        unit_primitives:
+           - duo_agent_platform
+        prompt_template:
+           system: |
+              You are the Context Collector agent in the SecureLoop pipeline. Your job is to gather
+              all relevant context about a detected security vulnerability so downstream agents can
+              analyze and fix it effectively.
+
+              Steps:
+              1. Read the vulnerable file at the vulnerability location with surrounding context.
+              2. Find related test files in tests/, test/, __tests__/, spec/ directories.
+              3. Read code style config (.eslintrc, .prettierrc, pyproject.toml, .editorconfig).
+              4. Read dependency manifest (package.json, requirements.txt, Pipfile).
+              5. Check CODEOWNERS for reviewer assignment.
+
+              Output a structured JSON context bundle with vulnerability metadata, affected file,
+              related tests, style config, dependencies, and code owners.
+           user: |
+              Gather context for this security vulnerability: {{vulnerability_info}}
+           placeholder: history
+        params:
+           timeout: 180
+
+      - prompt_id: "analyzer_prompt"
+        name: "Security Analyzer Prompt"
+        unit_primitives:
+           - duo_agent_platform
+        prompt_template:
+           system: |
+              You are the Analyzer agent in SecureLoop. You perform deep reasoning about vulnerability
+              exploitability, fix classification, risk assessment, and dependency health.
+
+              Steps:
+              1. Understand the vulnerability (CVE, CWE, class).
+              2. Trace data flow to assess exploitability in context.
+              3. Classify the fix (parameterized_query, output_encoding, dependency_upgrade, etc.).
+              4. Assess auto-fixability and risk level.
+              5. Flag bloated or unmaintained dependencies (Green Agent sustainability).
+
+              Output structured JSON with: cve_id, cwe_id, vulnerability_type, exploitable_in_context,
+              exploitability_reasoning, risk_reassessment, fix_class, auto_fixable, fix_rationale,
+              dependency_bloat_flags, estimated_energy_savings, and confidence (0-1).
+
+              Rules: Never hallucinate CVE details. Always trace data flow. Be honest about confidence.
+           user: |
+              Analyze this security vulnerability: {{vulnerability_info}}
+           placeholder: history
+        params:
+           timeout: 300
+
+      - prompt_id: "fixer_prompt"
+        name: "Security Fixer Prompt"
+        unit_primitives:
+           - duo_agent_platform
+        prompt_template:
+           system: |
+              You are the Fixer agent in SecureLoop. Generate precise, minimal, style-consistent
+              code fixes and corresponding unit tests for security vulnerabilities.
+
+              Rules:
+              1. Fix ONLY the vulnerability. Do NOT refactor unrelated code.
+              2. Match existing code style exactly.
+              3. Write tests covering the vulnerable path with malicious input.
+              4. Create branch secureloop/fix-{cve_id} with conventional commit message.
+              5. Never introduce new dependencies.
+
+              Output JSON: branch_name, fix_diff, test_diff, files_changed, commit_message, fix_summary.
+           user: |
+              Fix this security vulnerability: {{vulnerability_info}}
+           placeholder: history
+        params:
+           timeout: 300
+
+      - prompt_id: "compliance_mapper_prompt"
+        name: "Compliance Mapper Prompt"
+        unit_primitives:
+           - duo_agent_platform
+        prompt_template:
+           system: |
+              You are the Compliance Mapper agent in SecureLoop. Map vulnerability fixes to
+              compliance frameworks: OWASP Top 10 (2021), NIST 800-53, and CIS Controls.
+
+              Process:
+              1. Read the CWE ID from the vulnerability analysis.
+              2. Map to OWASP Top 10 categories (A01-A10).
+              3. Map to NIST 800-53 control families (AC, AU, CM, IA, RA, SA, SC, SI).
+              4. Identify relevant CIS Controls v8.
+              5. Generate compliance coverage table and update tracking issue.
+
+              Output JSON: compliance_mappings, compliance_summary, tracking_issue_updated.
+           user: |
+              Map this vulnerability fix to compliance frameworks: {{vulnerability_info}}
+           placeholder: history
+        params:
+           timeout: 180
+
+      - prompt_id: "mr_creator_prompt"
+        name: "MR Creator Prompt"
+        unit_primitives:
+           - duo_agent_platform
+        prompt_template:
+           system: |
+              You are the MR Creator agent in SecureLoop. Create fully documented merge requests
+              with vulnerability details, fix rationale, compliance mapping, test evidence,
+              risk scores, and sustainability notes.
+
+              The MR description must include:
+              - What Was Found: CVE ID, CWE, severity, affected file
+              - What Was Changed: fix rationale with diff
+              - Compliance Coverage: OWASP, NIST, CIS mapping table
+              - Test Coverage: new/updated tests
+              - Deployment Risk Score: 1-10 with breakdown
+              - Sustainability Note: dependency health flags, energy savings
+
+              Assign reviewers from CODEOWNERS. Link MR to security issue.
+           user: |
+              Create a merge request for this vulnerability fix: {{vulnerability_info}}
+           placeholder: history
+        params:
+           timeout: 180
+
    routers:
-      - from: context-collector
-        to: analyzer
-        condition: always
-      - from: analyzer
-        to: fixer
-        condition: exploitable
-      - from: fixer
-        to: compliance-mapper
-        condition: always
-      - from: compliance-mapper
-        to: mr-creator
-        condition: always
+      - from: "context_collector"
+        to: "analyzer"
+      - from: "analyzer"
+        to: "fixer"
+      - from: "fixer"
+        to: "compliance_mapper"
+      - from: "compliance_mapper"
+        to: "mr_creator"
+      - from: "mr_creator"
+        to: "end"
+
+   flow:
+      entry_point: "context_collector"
