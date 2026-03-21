@@ -43,7 +43,7 @@ graph TD
 | Property | Value |
 |----------|-------|
 | **Trigger** | Flow input from Context Collector |
-| **Model** | `claude-sonnet-4-6` (Anthropic) — qualifies for Anthropic prize |
+| **Model** | `claude-opus-4-6` (Anthropic) — qualifies for Anthropic prize |
 | **Input** | Full context bundle |
 | **Output** | Structured JSON: exploitability, fix class, risk, dependency bloat flags |
 
@@ -109,7 +109,7 @@ SecureLoop is designed for compute efficiency:
 
 1. **Stateless agents** — no persistent state between runs, minimal memory footprint
 2. **Result caching** — intermediate results cached for 24h to avoid re-computation
-3. **Claude only where needed** — high-reasoning Claude is invoked only for the Analyzer step, other agents use lighter-weight processing
+3. **Right-sized models** — Claude Opus 4.6 (the most powerful model) is used only for the Analyzer step; all other agents run on the lighter Claude Sonnet 4.6, minimizing compute cost
 4. **Dependency health scoring** — the Analyzer flags bloated/unused dependencies, and the MR includes a Dependency Health Score with specific removal recommendations
 5. **Early termination** — if the vulnerability is not exploitable, the flow stops after Agent 2 (no unnecessary patch generation)
 

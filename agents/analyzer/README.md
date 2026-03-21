@@ -28,7 +28,7 @@ A structured JSON analysis object containing:
 
 ## Why Claude?
 
-Claude excels at:
+Claude Opus 4.6 (Anthropic's most powerful model) excels at:
 - **Chain-of-thought reasoning** about code security
 - **Nuanced judgment** about exploitability vs. false positives
 - **Structured output** generation from complex analysis

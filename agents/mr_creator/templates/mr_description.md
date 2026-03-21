@@ -87,7 +87,7 @@
 
 ---
 
-> *This merge request was created autonomously by [SecureLoop](https://gitlab.com/gitlab-ai-hackathon/secureloop). Please review the changes carefully before merging.*
+> *This merge request was created autonomously by [SecureLoop](https://gitlab.com/gitlab-ai-hackathon/participants/15196806). Please review the changes carefully before merging.*
 >
 > **Commit:** `{{commit_message}}`
 > **Branch:** `{{branch_name}}`

@@ -48,7 +48,7 @@ graph TD
 | Agent | Role | Model |
 |-------|------|-------|
 | **Context Collector** | Gathers affected files, related tests, code style conventions | — |
-| **Analyzer** | Claude-powered reasoning about exploitability, fix class, risk | `claude-sonnet-4-6` (Anthropic) |
+| **Analyzer** | Claude-powered reasoning about exploitability, fix class, risk | `claude-opus-4-6` (Anthropic) |
 | **Fixer** | Generates unified diff patch + unit tests, style-matched | — |
 | **Compliance Mapper** | Maps fix to OWASP Top 10, NIST 800-53, CIS Controls | — |
 | **MR Creator** | Opens fully documented merge request with compliance table | — |
@@ -70,8 +70,8 @@ graph TD
 
 ```bash
 # Clone the repository
-git clone https://gitlab.com/gitlab-ai-hackathon/secureloop.git
-cd secureloop
+git clone https://gitlab.com/gitlab-ai-hackathon/participants/15196806.git
+cd 15196806
 
 # Install Python dependencies
 pip install -r requirements.txt

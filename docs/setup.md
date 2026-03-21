@@ -13,8 +13,8 @@
 ## Step 1: Clone the Repository
 
 ```bash
-git clone https://gitlab.com/gitlab-ai-hackathon/secureloop.git
-cd secureloop
+git clone https://gitlab.com/gitlab-ai-hackathon/participants/15196806.git
+cd 15196806
 ```
 
 ## Step 2: Install Python Dependencies
