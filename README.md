@@ -1,150 +1,111 @@
 <p align="center">
-  <h1 align="center">🔒 SecureLoop</h1>
-  <p align="center"><strong>From vulnerability detection to merge-ready fix — fully autonomous.</strong></p>
-  <p align="center">
-    <em>Autonomous Multi-Agent DevSecOps Remediation Pipeline powered by Claude & GitLab</em>
-  </p>
-  <p align="center">
-    <a href="https://github.com/MouadAH2003/SecureLoop/actions/workflows/ci.yml">
-      <img src="https://github.com/MouadAH2003/SecureLoop/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
-    </a>
-    <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white" alt="Python Version" />
-    <img src="https://img.shields.io/badge/Tests-54%20passed-brightgreen?logo=pytest&logoColor=white" alt="Pytest Status" />
-    <img src="https://img.shields.io/badge/AI%20Reasoning-Claude%20(Anthropic)-7c5cbf?logo=anthropic&logoColor=white" alt="Claude Powered" />
-    <img src="https://img.shields.io/badge/Web%20Dashboard-Interactive%20UI-00f2fe?logo=html5&logoColor=white" alt="Dashboard" />
-    <img src="https://img.shields.io/badge/Compliance-OWASP%20%7C%20NIST%20%7C%20CIS-success" alt="Compliance" />
-    <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" />
-  </p>
-  <p align="center">
-    <a href="#-quick-start">Quick Start</a> •
-    <a href="#-web-dashboard">Web Dashboard</a> •
-    <a href="#-architecture">Architecture</a> •
-    <a href="#-the-5-agents">The 5 Agents</a> •
-    <a href="#-benchmarks">Benchmarks</a> •
-    <a href="#-sustainability--green-agent">Sustainability</a> •
-    <a href="docs/career_toolkit.md">Career Showcase</a>
-  </p>
+  <a href="https://github.com/MouadAH2003/SecureLoop/actions/workflows/ci.yml">
+    <img src="https://github.com/MouadAH2003/SecureLoop/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+  <img src="https://img.shields.io/badge/python-3.11%20%7C%203.12-blue" alt="Python" />
+  <img src="https://img.shields.io/badge/tests-54%20passing-brightgreen" alt="Tests" />
+  <img src="https://img.shields.io/badge/license-MIT-yellow" alt="License" />
 </p>
 
----
+# SecureLoop
 
-## 💡 The Problem
+A multi-agent pipeline that takes a security vulnerability found by GitLab SAST and turns it into a merge-ready fix — automatically. No developer has to touch it until the review step.
 
-Security scanning tools (SAST, DAST, dependency checkers) surface hundreds of vulnerabilities in CI/CD pipelines. However, **remediation is a massive developer bottleneck**:
-
-* Developers spend **2 to 4 hours per vulnerability** reading CVEs, locating sinks, writing patches, and generating test cases.
-* **Alert fatigue** from false positives leads to neglected security backlogs.
-* Audit compliance (mapping fixes to **OWASP Top 10**, **NIST 800-53**, and **CIS Controls**) requires tedious manual documentation.
-
-**SecureLoop completely closes this loop.**
+Built for the GitLab AI Hackathon. The idea came from a real frustration: scanners are good at finding problems, but the fixing part still falls entirely on developers. A team I was part of had hundreds of unresolved SAST findings that kept piling up because nobody had time to go through them one by one. I wanted to see how far an AI pipeline could go in closing that loop.
 
 ---
 
-## ⚡ The Solution
+## How it works
 
-SecureLoop is an autonomous **5-agent DevSecOps orchestration system** that receives security scan findings, performs deep exploitability analysis with Claude, synthesizes surgical code patches and unit tests, generates audit-ready compliance matrices, and opens production-ready Merge Requests—**with zero developer intervention**.
+Five agents run in sequence. Each one has a specific job and passes its output to the next:
 
-```mermaid
-graph TD
-    T["🛡️ Security Scan Finding<br/>(GitLab SAST / Semgrep / Snyk)"] --> A1
-    
-    subgraph SecureLoop Autonomous Pipeline
-        A1["📦 Agent 1: Context Collector<br/>AST, Tests, Style, CODEOWNERS"] --> A2
-        A2["🧠 Agent 2: Analyzer (Claude)<br/>Exploitability & Taint Analysis"] --> D{Exploitable?}
-        
-        D -->|No| DISMISS["✅ Auto-Dismiss Finding<br/>Log Rationale & Halt"]
-        D -->|Yes| A3["🔧 Agent 3: Fixer<br/>Surgical Diff + Unit Tests"]
-        
-        A3 --> A4["📋 Agent 4: Compliance Mapper<br/>OWASP, NIST 800-53, CIS"]
-        A4 --> A5["📝 Agent 5: MR Creator<br/>Risk Score & Documented MR"]
-    end
-    
-    A5 --> DONE["🎉 Ready-to-Merge Pull Request"]
-
-    style T fill:#ff4d4f,stroke:#333,color:#fff
-    style A2 fill:#722ed1,stroke:#333,color:#fff
-    style DISMISS fill:#52c41a,stroke:#333,color:#fff
-    style DONE fill:#52c41a,stroke:#333,color:#fff
+```
+GitLab SAST finding
+       ↓
+[1] Context Collector   — reads the affected file, finds related tests, checks code style
+       ↓
+[2] Analyzer (Claude)   — figures out if the vulnerability is actually exploitable
+       ↓                  if not → dismisses it and stops here
+[3] Fixer               — writes the patch and a regression test to go with it
+       ↓
+[4] Compliance Mapper   — maps the fix to OWASP Top 10, NIST 800-53, CIS Controls
+       ↓
+[5] MR Creator          — opens a documented merge request with risk score and reviewers
 ```
 
----
-
-## 📊 Benchmarks & Impact
-
-| Metric | Manual DevSecOps Remediation | SecureLoop Multi-Agent | Impact |
-|---|---|---|---|
-| **Triage & Patch Time** | 2–4 hours | **~28 seconds** | **~99% faster** |
-| **False Positive Handling** | Manual triage required | **Auto-dismissed with reasoning** | **100% alert noise reduction** |
-| **Regression Test Coverage** | Inconsistent (<40%) | **100% automated test generation** | **Zero regression risk** |
-| **Compliance Documentation** | Manual spreadsheet logging | **Automated audit matrix in MR** | **Instant SOC 2 / NIST readiness** |
-| **Sustainability (CO2/Bloat)** | Ignored | **Automated package bloat removal** | **~1.2MB bundle savings** |
+The early-termination step (Agent 2) was something I added after realizing that a lot of scanner findings are false positives. There's no point generating a patch for something that isn't actually exploitable in context — it just creates noise. So if Claude determines it's not exploitable, it logs the reasoning, dismisses the finding, and stops.
 
 ---
 
-## 🚀 Quick Start
+## Running it locally
 
-### Option A: Interactive Web Dashboard 🌐
-Launch the visual DevSecOps Operations Center in your browser:
+The GitLab Duo Agent Platform integration requires a live GitLab instance and credentials. For local exploration there are two options:
+
+**Web dashboard** (easier to show people):
 ```bash
+pip install -r requirements.txt
 python dashboard.py
+# open http://127.0.0.1:5000
 ```
-Open **`http://127.0.0.1:5000`** to trigger live multi-agent remediations, inspect side-by-side code diffs, review compliance badges, and copy merge-ready PR descriptions.
 
-### Option B: Terminal CLI Simulator 💻
-Run the terminal-based interactive runner:
+This gives you a UI where you can step through the 4 demo scenarios and see the before/after diffs, generated tests, compliance mappings, and the full MR description.
+
+**Terminal version:**
 ```bash
 python demo_runner.py
 ```
-*Select from 4 real-world scenarios: SQL Injection, Cross-Site Scripting (XSS), Dependency Prototype Pollution (Lodash), or False Positive Auto-Dismissal.*
 
-### Option C: Run the Pytest Test Suite 🧪
+**Run the tests:**
 ```bash
 python -m pytest tests/ -v
-# Output: 54 passed in 0.24s
 ```
 
 ---
 
-## 🤖 The 5 Agents
+## What's in the repo
 
-| Agent | Responsibility | AI Model / Engine |
-|---|---|---|
-| **📦 1. Context Collector** | Extracts source AST, related unit tests, style rules, and CODEOWNERS | Python AST / GitLab API |
-| **🧠 2. Analyzer** | Deep taint analysis, exploitability confirmation, fix classification | `claude-opus-4-6` / `claude-sonnet-4-6` |
-| **🔧 3. Fixer** | Synthesizes surgical unified diffs and writes matching regression unit tests | Claude / Patch Generator |
-| **📋 4. Compliance Mapper** | Maps CWEs to OWASP Top 10 (2021), NIST 800-53 Rev 5, and CIS Controls v8 | Deterministic Compliance Engine |
-| **📝 5. MR Creator** | Computes deployment risk score (1–10) and opens documented MR with reviewers | `python-gitlab` API |
-
----
-
-## 🌱 Sustainability & Green Agent
-
-SecureLoop incorporates a **Dependency Health & Energy Scorer**:
-* **Bloat Detection**: Identifies oversized dependencies (e.g. importing `lodash` solely for `_.merge`) and generates patches switching to native ES6+ syntax.
-* **Carbon & Compute Savings**: Quantifies cold-start latency reduction and CO2 savings directly in the Merge Request description.
+```
+agents/          — agent definitions and system prompts (GitLab Duo YAML format)
+flows/           — the orchestration flow that chains all 5 agents
+tools/           — three Python modules:
+    gitlab_api.py          — wraps GitLab API (MRs, branches, files, reviewers)
+    compliance_engine.py   — maps CWE IDs to OWASP/NIST/CIS controls
+    dependency_scorer.py   — scores dependencies for bloat and known CVEs
+demo/            — intentionally vulnerable Express.js app used for testing
+tests/           — pytest suite, one file per agent (54 tests total)
+dashboard.py     — Flask web UI for local demos
+demo_runner.py   — terminal version of the same demo
+```
 
 ---
 
-## 📚 Documentation & Showcase Resources
+## The compliance engine
 
-* 💼 [**Career & Portfolio Showcase Toolkit**](docs/career_toolkit.md) — Resume bullet points, LinkedIn launch post, Twitter thread, and STAR interview pitch.
-* ✍️ [**Technical Case Study / Blog Post**](docs/blog_post.md) — Publication-ready article for Medium, Dev.to, and Substack.
-* 🏛️ [**Architecture Deep Dive**](docs/architecture.md) — Complete multi-agent sequence flow and data models.
-* 🎬 [**3-Minute Demo Script**](docs/demo_script.md) — Video walkthrough script with exact timestamps.
-* ⚙️ [**Setup & Installation Guide**](docs/setup.md) — Detailed environment setup and GitLab Duo configuration.
+This part was more involved than I expected. The `compliance_engine.py` module builds reverse lookup tables from JSON framework files at startup, so mapping a CWE to its OWASP category or NIST control is just a dictionary lookup — no LLM involved, which keeps it deterministic and fast. The CWE → CIS Controls mapping is a hardcoded dict since there's no clean structured data source for that.
+
+The demo app (`demo/vulnerable_app/`) has three intentional vulnerabilities — SQL injection (CWE-89), reflected XSS (CWE-79), and a vulnerable lodash version (CVE-2020-8203) — so there's something concrete to run the pipeline against.
 
 ---
 
-## 💻 Tech Stack
+## Current limitations
 
-* **Language**: Python 3.11+, JavaScript (Node.js 18+ for demo app)
-* **AI Reasoning**: Anthropic Claude (via GitLab Duo Agent Platform or direct API)
-* **Testing**: Pytest (54/54 automated test suite)
-* **APIs & Frameworks**: Flask, `python-gitlab`, PyYAML, Requests, Rich
-* **Compliance Standards**: OWASP Top 10 (2021), NIST 800-53 Rev 5, CIS Controls v8
+The demo scenarios are hardcoded. The real integration with GitLab's `security_finding_created` webhook exists in the flow YAML but hasn't been tested against a live scanner pipeline end-to-end — that was blocked on GitLab Duo Agent Platform access during the hackathon period.
+
+The Fixer agent generates patches based on Claude's understanding of the code. It works well for clear-cut cases like SQL parameterization or output encoding, but anything involving business logic or complex data flows would need human review before merging.
+
+GitHub support doesn't exist yet — it's currently GitLab-only.
 
 ---
 
-## 📄 License
+## Tech
 
-This project is licensed under the [MIT License](LICENSE).
+Python 3.11+, Flask, pytest, python-gitlab, PyYAML, Rich  
+Claude (Anthropic) via GitLab's AI integration  
+Demo app: Node.js / Express  
+Compliance data: OWASP Top 10 2021, NIST 800-53 Rev 5, CIS Controls v8
+
+---
+
+## License
+
+MIT
