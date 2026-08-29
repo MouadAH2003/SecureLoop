@@ -1,0 +1,139 @@
+name: SecureLoop CI
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Job 1: Python Test Suite (54 unit + integration tests)
+  # ──────────────────────────────────────────────
+  test:
+    name: Python Test Suite
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest test suite
+        run: |
+          python -m pytest tests/ -v --tb=short
+
+  # ──────────────────────────────────────────────
+  # Job 2: Code Quality Checks
+  # ──────────────────────────────────────────────
+  lint:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install lint tools
+        run: |
+          pip install pyflakes
+
+      - name: Run pyflakes (syntax + import check)
+        run: |
+          python -m pyflakes tools/
+          python -m pyflakes tests/
+
+  # ──────────────────────────────────────────────
+  # Job 3: Dependency Security Audit
+  # ──────────────────────────────────────────────
+  security:
+    name: Dependency Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Audit Python dependencies for known CVEs
+        run: |
+          pip install -r requirements.txt
+          pip-audit --requirement requirements.txt --progress-spinner off
+        continue-on-error: true  # Report but don't block on informational findings
+
+  # ──────────────────────────────────────────────
+  # Job 4: Validate Agent & Flow YAML configs
+  # ──────────────────────────────────────────────
+  validate-configs:
+    name: Validate Agent Configs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Validate all YAML agent/flow configs are well-formed
+        run: |
+          python - <<'EOF'
+          import yaml
+          import sys
+          from pathlib import Path
+
+          files = list(Path("agents").rglob("*.yaml")) + \
+                  list(Path("agents").rglob("*.yml")) + \
+                  list(Path("flows").rglob("*.yaml")) + \
+                  list(Path("flows").rglob("*.yml"))
+
+          errors = []
+          for f in files:
+              try:
+                  with open(f) as fh:
+                      yaml.safe_load(fh)
+                  print(f"  [OK] {f}")
+              except yaml.YAMLError as e:
+                  errors.append(f"  [FAIL] {f}: {e}")
+
+          if errors:
+              print("\nYAML validation errors:")
+              for e in errors:
+                  print(e)
+              sys.exit(1)
+          else:
+              print(f"\nAll {len(files)} YAML config files are valid.")
+          EOF
