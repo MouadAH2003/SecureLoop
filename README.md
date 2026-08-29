@@ -5,6 +5,9 @@
     <em>Autonomous Multi-Agent DevSecOps Remediation Pipeline powered by Claude & GitLab</em>
   </p>
   <p align="center">
+    <a href="https://github.com/MouadAH2003/SecureLoop/actions/workflows/ci.yml">
+      <img src="https://github.com/MouadAH2003/SecureLoop/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
+    </a>
     <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white" alt="Python Version" />
     <img src="https://img.shields.io/badge/Tests-54%20passed-brightgreen?logo=pytest&logoColor=white" alt="Pytest Status" />
     <img src="https://img.shields.io/badge/AI%20Reasoning-Claude%20(Anthropic)-7c5cbf?logo=anthropic&logoColor=white" alt="Claude Powered" />
