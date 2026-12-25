@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The **MR Creator** is the final agent in the SecureLoop pipeline. It produces pollished, fully-documented merge requests that give reviewers everything they need to confidently approve the fix.
+The **MR Creator** is the final agent in the SecureLoop pipeline. It produces polished, fully-documented merge requests that give reviewers everything they need to confidently approve the fix.
 
 ## Trigger
 

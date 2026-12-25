@@ -9,8 +9,8 @@ of dependency bloat and recommending removal of unused or over-provisioned packa
 """
 
 import json
-import os
 import logging
+import re
 from dataclasses import dataclass, field, asdict
 from typing import Optional
 
@@ -109,6 +109,23 @@ KNOWN_VULNERABLE = {
 }
 
 
+# Known vulnerable Python packages (subset for demo purposes)
+KNOWN_VULNERABLE_PYTHON = {
+    "flask": {
+        "vulnerable_below": "2.2.5",
+        "cves": ["CVE-2023-30861"],
+    },
+    "pyyaml": {
+        "vulnerable_below": "5.4",
+        "cves": ["CVE-2020-14343"],
+    },
+    "requests": {
+        "vulnerable_below": "2.31.0",
+        "cves": ["CVE-2023-32681"],
+    },
+}
+
+
 # ──────────────────────────────────────────────
 # Scorer
 # ──────────────────────────────────────────────
@@ -128,12 +145,15 @@ class DependencyScorer:
 
         Returns:
             HealthReport with flags and recommendations.
+
+        Raises:
+            ValueError: If the content is not valid JSON. A file that can't be
+                read must not come back as a healthy project.
         """
         try:
             pkg = json.loads(package_json_content)
-        except json.JSONDecodeError:
-            logger.error("Invalid package.json content")
-            return HealthReport()
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Invalid package.json content: {e}") from e
 
         deps = pkg.get("dependencies", {})
         dev_deps = pkg.get("devDependencies", {})
@@ -159,23 +179,14 @@ class DependencyScorer:
                     )
                 )
 
-            # Check for known vulnerable versions
-            if name in KNOWN_VULNERABLE:
-                vuln_info = KNOWN_VULNERABLE[name]
-                if self._is_version_below(version, vuln_info["vulnerable_below"]):
-                    self.flags.append(
-                        DependencyFlag(
-                            package=name,
-                            version=version,
-                            issue=f"Known vulnerabilities: {', '.join(vuln_info['cves'])}",
-                            category="vulnerable",
-                        )
-                    )
+            self._flag_if_vulnerable(name, version, KNOWN_VULNERABLE)
 
         return self._build_report(len(all_deps))
 
     def analyze_requirements_txt(self, requirements_content: str) -> HealthReport:
         """Analyze a Python requirements.txt for dependency health.
+
+        Checks the version a line pins (==) or the lowest one it allows (>=, ~=).
 
         Args:
             requirements_content: Raw content of requirements.txt.
@@ -187,23 +198,33 @@ class DependencyScorer:
         dep_count = 0
 
         for line in requirements_content.splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("-"):
+            line = line.split("#", 1)[0].strip()
+            if not line or line.startswith("-"):
                 continue
 
             dep_count += 1
-            # Parse package==version or package>=version
-            for sep in ["==", ">=", "<=", "~=", "!="]:
-                if sep in line:
-                    name, version = line.split(sep, 1)
-                    name = name.strip().lower()
-                    version = version.strip()
-                    break
-            else:
-                name = line.lower()
-                version = "latest"
+            name = re.split(r"[\s\[<>=!~;@]", line, maxsplit=1)[0]
+            name = re.sub(r"[-_.]+", "-", name).lower()
+            pinned = re.search(r"(?:==|>=|~=)\s*([\d.]+)", line.split(";", 1)[0])
+            if pinned:
+                self._flag_if_vulnerable(
+                    name, pinned.group(1), KNOWN_VULNERABLE_PYTHON
+                )
 
         return self._build_report(dep_count)
+
+    def _flag_if_vulnerable(self, name: str, version: str, known: dict) -> None:
+        """Add a flag if this version of a package has known vulnerabilities."""
+        info = known.get(name)
+        if info and self._is_version_below(version, info["vulnerable_below"]):
+            self.flags.append(
+                DependencyFlag(
+                    package=name,
+                    version=version,
+                    issue=f"Known vulnerabilities: {', '.join(info['cves'])}",
+                    category="vulnerable",
+                )
+            )
 
     def _build_report(self, total_deps: int) -> HealthReport:
         """Build a HealthReport from accumulated flags."""
@@ -277,18 +298,24 @@ class DependencyScorer:
 
     @staticmethod
     def _clean_version(version_spec: str) -> str:
-        """Remove version prefixes like ^, ~, >= from a version string."""
-        return version_spec.lstrip("^~>=<! ")
+        """Take the first version number out of a spec like '^4.17.11'.
+
+        Returns "" for specs without one, such as '*' or 'latest'.
+        """
+        match = re.search(r"\d+(?:\.\d+)*", version_spec)
+        return match.group(0) if match else ""
 
     @staticmethod
     def _is_version_below(current: str, threshold: str) -> bool:
-        """Simple semver comparison (major.minor.patch).
+        """Compare two dotted version numbers.
 
-        Returns True if current < threshold.
+        Returns True if current < threshold, and False if either has no number.
         """
-        try:
-            current_parts = [int(p) for p in current.split(".")]
-            threshold_parts = [int(p) for p in threshold.split(".")]
-            return current_parts < threshold_parts
-        except (ValueError, AttributeError):
-            return False  # Can't compare, assume safe
+        current_parts = [int(p) for p in re.findall(r"\d+", current)]
+        threshold_parts = [int(p) for p in re.findall(r"\d+", threshold)]
+        if not current_parts or not threshold_parts:
+            return False
+        length = max(len(current_parts), len(threshold_parts))
+        current_parts += [0] * (length - len(current_parts))
+        threshold_parts += [0] * (length - len(threshold_parts))
+        return current_parts < threshold_parts

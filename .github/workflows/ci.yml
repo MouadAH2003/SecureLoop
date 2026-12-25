@@ -8,7 +8,7 @@ on:
 
 jobs:
   # ──────────────────────────────────────────────
-  # Job 1: Python Test Suite (54 unit + integration tests)
+  # Job 1: Python Test Suite
   # ──────────────────────────────────────────────
   test:
     name: Python Test Suite
@@ -59,8 +59,7 @@ jobs:
 
       - name: Run pyflakes (syntax + import check)
         run: |
-          python -m pyflakes tools/
-          python -m pyflakes tests/
+          python -m pyflakes tools/ tests/ demo/ conftest.py dashboard.py demo_runner.py
 
   # ──────────────────────────────────────────────
   # Job 3: Dependency Security Audit

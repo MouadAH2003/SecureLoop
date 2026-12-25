@@ -1,6 +1,6 @@
 # Contributing to SecureLoop
 
-First off — thank you for taking the time to contribute! SecureLoop is an autonomous DevSecOps remediation pipeline and every contribution helps make software more secure.
+First off — thank you for taking the time to contribute! SecureLoop is a prototype pipeline for fixing security findings, and every contribution helps make software more secure.
 
 ## Ways to Contribute
 
@@ -19,7 +19,7 @@ cd SecureLoop
 # Install dependencies
 pip install -r requirements.txt
 
-# Run the test suite (all 54 tests should pass)
+# Run the test suite (all tests should pass)
 python -m pytest tests/ -v
 
 # Launch the interactive dashboard
@@ -43,12 +43,12 @@ python demo_runner.py
 SecureLoop/
 ├── agents/          # GitLab Duo Agent YAML definitions & system prompts
 ├── flows/           # Agent orchestration flow YAML configs
-├── tools/           # Python backend modules (compliance engine, GitLab API, dependency scorer)
-├── tests/           # pytest test suite (54 tests across all 5 agents)
-├── demo/            # Intentionally vulnerable Express.js demo app
-├── docs/            # Architecture, setup, blog post, career showcase
-├── dashboard.py     # Flask web dashboard (interactive UI)
-├── demo_runner.py   # Terminal CLI demo runner (Rich)
+├── tools/           # Python modules (compliance engine, GitLab API, scorers, output checks)
+├── tests/           # pytest suite for the tools, the demo and the prompt examples
+├── demo/            # Sample findings and an intentionally vulnerable Express.js app
+├── docs/            # Architecture, setup, blog post
+├── dashboard.py     # Web version of the simulated demo (Flask)
+├── demo_runner.py   # Terminal version of the same demo (Rich)
 └── requirements.txt
 ```
 

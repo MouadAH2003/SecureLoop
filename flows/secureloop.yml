@@ -1,5 +1,5 @@
 name: SecureLoop Vulnerability Remediation Flow
-description: End-to-end autonomous security vulnerability remediation pipeline. Chains 5 agents to go from vulnerability detection to merge-ready fix with zero developer time.
+description: Security vulnerability remediation pipeline. Chains 5 agents to go from vulnerability detection to a merge request that a developer reviews.
 definition:
    version: "v1"
    environment: ambient

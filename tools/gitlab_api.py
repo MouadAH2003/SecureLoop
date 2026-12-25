@@ -15,7 +15,6 @@ Environment Variables:
 """
 
 import os
-import json
 import logging
 from typing import Optional
 
@@ -25,6 +24,8 @@ from gitlab.v4.objects import (
     ProjectMergeRequest,
     ProjectIssue,
 )
+
+from tools.context import parse_codeowners
 
 logger = logging.getLogger("secureloop.gitlab_api")
 
@@ -71,12 +72,18 @@ class GitLabClient:
             ref: Branch or commit SHA to read from.
 
         Returns:
-            File content as a string.
+            File content as a string, or "" if the file does not exist.
+
+        Raises:
+            gitlab.exceptions.GitlabGetError: For any error other than a missing
+                file, such as no permission.
         """
         try:
             f = self.project.files.get(file_path=file_path, ref=ref)
             return f.decode().decode("utf-8")
-        except gitlab.exceptions.GitlabGetError:
+        except gitlab.exceptions.GitlabGetError as e:
+            if e.response_code != 404:
+                raise
             logger.warning("File not found: %s (ref: %s)", file_path, ref)
             return ""
 
@@ -105,16 +112,7 @@ class GitLabClient:
         content = self.read_file("CODEOWNERS", ref=ref)
         if not content:
             content = self.read_file(".gitlab/CODEOWNERS", ref=ref)
-
-        owners = set()
-        for line in content.splitlines():
-            line = line.strip()
-            if line and not line.startswith("#"):
-                parts = line.split()
-                # First element is the pattern, rest are owners
-                for owner in parts[1:]:
-                    owners.add(owner)
-        return sorted(owners)
+        return parse_codeowners(content)
 
     # ──────────────────────────────────────────────
     # Branch Operations
@@ -258,6 +256,8 @@ class GitLabClient:
     # ──────────────────────────────────────────────
     # Security Findings
     # ──────────────────────────────────────────────
+    # python-gitlab has no object for vulnerabilities, so these call the
+    # GitLab REST endpoints directly.
 
     def get_vulnerability(self, vulnerability_id: int) -> dict:
         """Get details about a vulnerability finding.
@@ -268,13 +268,10 @@ class GitLabClient:
         Returns:
             Vulnerability data dict.
         """
-        vuln = self.project.vulnerabilities.get(vulnerability_id)
+        vuln = self.gl.http_get(f"/vulnerabilities/{vulnerability_id}")
         return {
-            "id": vuln.id,
-            "title": vuln.title,
-            "severity": vuln.severity,
-            "state": vuln.state,
-            "description": vuln.description,
+            key: vuln.get(key)
+            for key in ("id", "title", "severity", "state", "description")
         }
 
     def dismiss_vulnerability(
@@ -282,12 +279,18 @@ class GitLabClient:
     ) -> None:
         """Dismiss a vulnerability finding.
 
+        GitLab's REST endpoint takes no comment, so the reason is only logged
+        here. Post it on the issue with post_issue_comment to keep it in GitLab.
+
         Args:
             vulnerability_id: The vulnerability ID.
             reason: Dismissal reason.
         """
-        vuln = self.project.vulnerabilities.get(vulnerability_id)
-        vuln.dismiss(comment=reason)
+        try:
+            self.gl.http_post(f"/vulnerabilities/{vulnerability_id}/dismiss")
+        except gitlab.exceptions.GitlabHttpError as e:
+            if e.response_code != 304:  # 304: it was already dismissed
+                raise
         logger.info("Dismissed vulnerability %d: %s", vulnerability_id, reason)
 
     # ──────────────────────────────────────────────
