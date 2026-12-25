@@ -102,8 +102,8 @@ app.get('/', (req, res) => {
 // string without parameterization. An attacker can inject arbitrary SQL
 // by manipulating the 'id' query parameter.
 //
-// Example exploit: /users?id=1 OR 1=1 --
-// This returns ALL users instead of just user with id=1.
+// Example exploit: /users?id=' OR '1'='1
+// This returns a user although no valid id was given.
 //
 // SAFE FIX: Use parameterized queries: db.get("SELECT * FROM users WHERE id = ?", [id], ...)
 
@@ -156,16 +156,20 @@ app.get('/search', (req, res) => {
 // VULNERABILITY 3: Vulnerable Dependency
 // ──────────────────────────────────────────────
 // lodash@4.17.11 has known prototype pollution vulnerability (CVE-2020-8203).
-// An attacker can modify Object.prototype via _.merge or _.defaultsDeep.
+// An attacker can modify Object.prototype via _.zipObjectDeep or _.set.
 //
-// This route demonstrates the use of lodash (to show it's an active dependency)
+// Example exploit: POST /config with {"__proto__.polluted": true}
+// Every object in the app then has a 'polluted' property.
+//
+// SAFE FIX: Upgrade lodash to 4.17.21.
 
 app.post('/config', (req, res) => {
     const defaults = { theme: 'light', language: 'en', notifications: true };
-    const userConfig = req.body;
+    // Keys may be paths, such as "notifications.email"
+    const userConfig = _.zipObjectDeep(Object.keys(req.body), Object.values(req.body));
 
-    // ⚠️ VULNERABLE: lodash@4.17.11 merge is susceptible to prototype pollution
-    const mergedConfig = _.merge({}, defaults, userConfig);
+    // ⚠️ VULNERABLE: in lodash@4.17.11, a "__proto__.x" key changes Object.prototype
+    const mergedConfig = { ...defaults, ...userConfig };
 
     res.json({ config: mergedConfig });
 });

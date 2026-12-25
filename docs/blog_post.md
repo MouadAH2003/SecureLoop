@@ -1,6 +1,6 @@
-# Building a 5-Agent Pipeline to Automatically Fix Security Vulnerabilities
+# Designing a 5-Agent Pipeline to Fix Security Vulnerabilities
 
-*How I built SecureLoop — a multi-agent system that takes security scan findings, verifies exploitability with Claude, and writes tested, merge-ready patches.*
+*How I designed SecureLoop, a multi-agent flow that takes security scan findings, checks exploitability with Claude, and proposes patches with tests. It is a hackathon prototype: the agents have not run end to end on a live GitLab project yet.*
 
 ---
 
@@ -17,7 +17,7 @@ A scan runs on push, flags 40 warnings, and then... nothing happens. Fixing them
 
 Because developers are busy shipping features, these findings sit in backlogs for months.
 
-When the GitLab AI Hackathon came up, I wanted to see if I could automate that entire loop — from vulnerability detection to a tested, documented merge request.
+When the GitLab AI Hackathon came up, I wanted to design a pipeline for that entire loop — from vulnerability detection to a tested, documented merge request.
 
 ---
 
@@ -105,12 +105,12 @@ The Fixer produces two things:
 ### Step 4: Compliance Mapping (Deterministic Lookups)
 Security audits (SOC 2, ISO 27001, NIST) require mapping fixes to compliance controls. 
 
-Rather than having an LLM generate these (which risks hallucinating control numbers), I built `compliance_engine.py` to index official framework JSON files at startup:
+Rather than having an LLM generate these (which risks hallucinating control numbers), I built `compliance_engine.py`, which indexes JSON files of framework mappings at startup:
 - **OWASP Top 10 (2021)**: Category `A03:2021 - Injection`
 - **NIST 800-53 Rev 5**: Control `SI-10 (Information Input Validation)`
-- **CIS Controls v8**: Control `16.2 (Software Development Security Testing)`
+- **CIS Controls v8**: Control `16.2 (Establish and Maintain a Process to Accept and Address Software Vulnerabilities)`
 
-Since it's a Python dictionary lookup, it's instant, free, and 100% accurate.
+Since it's a Python dictionary lookup, it's instant, free and gives the same answer every time.
 
 ---
 
@@ -127,12 +127,12 @@ The final agent packages everything into a standardized Merge Request descriptio
 
 ## Testing & Local Demo
 
-To test and demonstrate the pipeline without needing live GitLab cloud credentials, I built two interfaces:
+To show how the pipeline is meant to work without live GitLab credentials, I built two simulated demos. The AI answers in them are sample data; the diffs, compliance mapping and scores are computed by the real code:
 
-1. **Web Dashboard (`dashboard.py`)**: A Flask-based UI where you can click through demo vulnerabilities (SQLi, XSS, vulnerable dependencies, and false positives) and see the agents run in real-time with side-by-side diffs.
+1. **Web Dashboard (`dashboard.py`)**: A Flask-based UI where you can click through sample findings (SQLi, XSS, a vulnerable dependency, and a false positive) with before/after code.
 2. **Terminal Runner (`demo_runner.py`)**: An interactive CLI using Python's `rich` library.
 
-The test suite contains **54 pytest tests** covering AST parsing, compliance mappings, diff validation, and agent outputs.
+The pytest suite covers the compliance mapping, the GitLab client, the scoring, the checks on agent output and the demo.
 
 ```bash
 # Run the test suite
@@ -147,8 +147,8 @@ python dashboard.py
 
 ## What I Learned & What's Next
 
-* **Deterministic beats generative for structured data:** Using lookup tables for compliance mapping and AST extraction for context was much more reliable than asking the model to do everything in one prompt.
-* **Early termination is essential:** Filtering out non-exploitable findings before generating code saves significant compute and avoids PR spam.
-* **Next steps:** Building a standalone CLI (`secureloop scan <file>`) that connects directly to Anthropic/OpenAI/Gemini APIs to scan arbitrary code files locally, and publishing a reusable GitHub Action.
+* **Deterministic beats generative for structured data:** A lookup table for compliance mapping can be tested. A model's answer to the same question has to be checked every time.
+* **Early termination is essential:** Filtering out non-exploitable findings before generating code avoids wasted model calls and PR spam.
+* **Next steps:** Running the flow on a live GitLab project and measuring the fixes, building a standalone CLI (`secureloop scan <file>`) that connects directly to Anthropic/OpenAI/Gemini APIs to scan arbitrary code files locally, and publishing a reusable GitHub Action.
 
 The full source code is available on GitHub: **[github.com/MouadAH2003/SecureLoop](https://github.com/MouadAH2003/SecureLoop)**

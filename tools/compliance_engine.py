@@ -85,11 +85,11 @@ class ComplianceResult:
 
 CWE_TO_CIS = {
     # Injection-related
-    89: ("16.2", "Software Development Security Testing"),
-    79: ("16.2", "Software Development Security Testing"),
-    78: ("16.2", "Software Development Security Testing"),
-    77: ("16.2", "Software Development Security Testing"),
-    94: ("16.2", "Software Development Security Testing"),
+    89: ("16.2", "Establish and Maintain a Process to Accept and Address Software Vulnerabilities"),
+    79: ("16.2", "Establish and Maintain a Process to Accept and Address Software Vulnerabilities"),
+    78: ("16.2", "Establish and Maintain a Process to Accept and Address Software Vulnerabilities"),
+    77: ("16.2", "Establish and Maintain a Process to Accept and Address Software Vulnerabilities"),
+    94: ("16.2", "Establish and Maintain a Process to Accept and Address Software Vulnerabilities"),
     # Access control
     284: ("6.1", "Establish an Access Granting Process"),
     285: ("6.1", "Establish an Access Granting Process"),
@@ -109,7 +109,7 @@ CWE_TO_CIS = {
     778: ("8.2", "Collect Audit Logs"),
     117: ("8.2", "Collect Audit Logs"),
     # SSRF
-    918: ("13.4", "Perform Traffic Filtering Between Network Zones"),
+    918: ("13.4", "Perform Traffic Filtering Between Network Segments"),
 }
 
 
@@ -239,6 +239,23 @@ class ComplianceEngine:
         }
         return cve_to_cwe.get(cve_id)
 
+    def map_vulnerable_dependency(self, cve_id: str) -> ComplianceResult:
+        """Map a CVE found in a third-party package to the compliance frameworks.
+
+        For an outdated package, the control that applies is about using
+        components with known vulnerabilities (CWE-1035), whatever the flaw
+        inside the package is.
+
+        Args:
+            cve_id: CVE identifier (e.g., 'CVE-2020-8203').
+
+        Returns:
+            ComplianceResult for CWE-1035, with a summary that names the CVE.
+        """
+        result = self.map_cwe("CWE-1035")
+        result.summary = self._build_summary(result, fixed=cve_id)
+        return result
+
     @staticmethod
     def _parse_cwe_number(cwe_id: str) -> Optional[int]:
         """Parse a CWE number from various formats.
@@ -258,29 +275,24 @@ class ComplianceEngine:
             return None
 
     @staticmethod
-    def _build_summary(result: ComplianceResult) -> str:
+    def _build_summary(result: ComplianceResult, fixed: Optional[str] = None) -> str:
         """Build a human-readable compliance summary."""
-        parts = []
+        fixed = fixed or result.cwe_id
+        controls = []
 
         if result.owasp:
-            parts.append(
-                f"Addresses {result.owasp.category_name} by remediating {result.cwe_id}"
-            )
-
+            controls.append(f"OWASP {result.owasp.category_name}")
         if result.nist:
-            parts.append(
-                f"satisfying NIST {result.nist.control_id} ({result.nist.control_name})"
-            )
-
+            controls.append(f"NIST {result.nist.control_id} ({result.nist.control_name})")
         if result.cis_control_id:
-            parts.append(
-                f"and CIS Control {result.cis_control_id} ({result.cis_control_name})"
+            controls.append(
+                f"CIS Control {result.cis_control_id} ({result.cis_control_name})"
             )
 
-        if not parts:
-            return f"No compliance framework mapping found for {result.cwe_id}"
+        if not controls:
+            return f"No compliance framework mapping found for {fixed}"
 
-        return "This fix " + ", ".join(parts) + "."
+        return f"Fixing {fixed} relates to " + ", ".join(controls) + "."
 
     @staticmethod
     def _load_json(path: str) -> Optional[dict]:

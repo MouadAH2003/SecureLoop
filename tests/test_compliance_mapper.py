@@ -9,15 +9,11 @@ Tests that the compliance engine correctly:
 - Builds accurate compliance summaries
 """
 
-import os
 import json
+
 import pytest
 
-# Adjust path for imports
-import sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-
-from tools.compliance_engine import ComplianceEngine, ComplianceResult
+from tools.compliance_engine import CWE_TO_CIS, ComplianceEngine
 
 
 # ──────────────────────────────────────────────
@@ -27,11 +23,8 @@ from tools.compliance_engine import ComplianceEngine, ComplianceResult
 
 @pytest.fixture
 def engine():
-    """Create a ComplianceEngine with the actual framework files."""
-    frameworks_dir = os.path.join(
-        os.path.dirname(__file__), '..', 'agents', 'compliance_mapper', 'frameworks'
-    )
-    return ComplianceEngine(frameworks_dir=frameworks_dir)
+    """Create a ComplianceEngine with the framework files in the repository."""
+    return ComplianceEngine()
 
 
 # ──────────────────────────────────────────────
@@ -98,6 +91,35 @@ class TestNISTMapping:
 
 
 # ──────────────────────────────────────────────
+# CIS and Dependency Mapping Tests
+# ──────────────────────────────────────────────
+
+
+class TestCISMapping:
+    def test_sql_injection_maps_to_16_2(self, engine):
+        result = engine.map_cwe("CWE-89")
+        assert result.cis_control_id == "16.2"
+        assert "Address Software Vulnerabilities" in result.cis_control_name
+
+    def test_each_control_has_one_name(self):
+        assert len(dict(CWE_TO_CIS.values())) == len(set(CWE_TO_CIS.values()))
+
+
+class TestDependencyMapping:
+    def test_vulnerable_package_maps_to_a06(self, engine):
+        """The lodash CVE's own CWE (prototype pollution) is in no framework file."""
+        assert engine.map_cwe(engine.map_cve_to_cwe("CVE-2020-8203")).owasp is None
+        result = engine.map_vulnerable_dependency("CVE-2020-8203")
+        assert result.owasp.category_id == "A06"
+        assert result.nist.control_id == "SI-2"
+        assert result.cis_control_id == "2.2"
+        assert "CVE-2020-8203" in result.summary
+
+    def test_unknown_cve_has_no_cwe(self, engine):
+        assert engine.map_cve_to_cwe("CVE-1999-0001") is None
+
+
+# ──────────────────────────────────────────────
 # CWE Parsing Tests
 # ──────────────────────────────────────────────
 
@@ -118,6 +140,15 @@ class TestCWEParsing:
     def test_handles_invalid_cwe(self, engine):
         result = engine.map_cwe("invalid")
         assert "Unable to map" in result.summary
+
+    def test_unmapped_cwe_says_so(self, engine):
+        result = engine.map_cwe("CWE-99999")
+        assert result.to_dict()["compliance_mappings"] == {
+            "owasp_top10": None,
+            "nist_800_53": None,
+            "cis_controls": None,
+        }
+        assert result.summary == "No compliance framework mapping found for CWE-99999"
 
 
 # ──────────────────────────────────────────────
@@ -141,7 +172,12 @@ class TestOutputFormat:
         parsed = json.loads(json_str)
         assert parsed["cwe_id"] == "CWE-89"
 
-    def test_summary_is_descriptive(self, engine):
-        result = engine.map_cwe("CWE-89")
-        assert len(result.summary) > 20
-        assert "Injection" in result.summary or "SI-10" in result.summary
+    def test_summary_names_every_control(self, engine):
+        assert engine.map_cwe("CWE-327").summary == (
+            "Fixing CWE-327 relates to OWASP A02:2021-Cryptographic Failures, "
+            "NIST SC-13 (Cryptographic Protection), "
+            "CIS Control 3.10 (Encrypt Sensitive Data in Transit)."
+        )
+
+    def test_summary_leaves_out_missing_controls(self, engine):
+        assert engine.map_cwe("CWE-250").summary == "Fixing CWE-250 relates to NIST AC-6 (Least Privilege)."

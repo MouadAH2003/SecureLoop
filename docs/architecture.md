@@ -2,7 +2,9 @@
 
 ## Overview
 
-SecureLoop is a **multi-agent orchestration flow** built on the GitLab Duo Agent Platform. It chains 5 stateless agents to autonomously remediate security vulnerabilities detected by GitLab scanners.
+SecureLoop is a **multi-agent orchestration flow** built on the GitLab Duo Agent Platform. It is designed to chain 5 stateless agents that fix security vulnerabilities detected by GitLab scanners.
+
+This page describes the design. It has not run end to end on a live GitLab project; see the limitations in the [README](../README.md#current-limitations).
 
 ## System Flow
 
@@ -111,7 +113,7 @@ SecureLoop is designed for compute efficiency:
 2. **Result caching** — intermediate results cached for 24h to avoid re-computation
 3. **Right-sized models** — Claude Opus 4.6 (the most powerful model) is used only for the Analyzer step; all other agents run on the lighter Claude Sonnet 4.6, minimizing compute cost
 4. **Dependency health scoring** — the Analyzer flags bloated/unused dependencies, and the MR includes a Dependency Health Score with specific removal recommendations
-5. **Early termination** — if the vulnerability is not exploitable, the flow stops after Agent 2 (no unnecessary patch generation)
+5. **Early termination** — if the vulnerability is not exploitable, the flow stops after Agent 2 (no unnecessary patch generation). This is in `flows/secureloop_flow.yaml`, not yet in `flows/secureloop.yml`
 
 ## Backend Tools
 
@@ -120,3 +122,5 @@ SecureLoop is designed for compute efficiency:
 | `tools/gitlab_api.py` | GitLab API wrapper (MRs, issues, files, branches) |
 | `tools/dependency_scorer.py` | Dependency health analysis and energy scoring |
 | `tools/compliance_engine.py` | CWE → OWASP/NIST/CIS mapping engine |
+| `tools/agent_outputs.py` | Checks for the agents' JSON answers, and the deployment risk score |
+| `tools/context.py` | Related test lookup and CODEOWNERS parsing |
